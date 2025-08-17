@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Crop Recommendation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link href="{{ url_for('static', filename='style.css') }}" rel="stylesheet" />
+</head>
+<body>
+  <main class="container">
+    <h1>Crop Recommendation</h1>
+    <p>Enter: N, P, K, pH, rainfall (mm), temperature (°C)</p>
+
+    <form id="cropForm">
+      <div id="inputs"></div>
+      <button type="submit">Predict</button>
+    </form>
+
+    <section id="result" class="card" style="display:none;">
+      <h2 id="top"></h2>
+      <table id="probs">
+        <thead>
+          <tr><th>Crop</th><th>Probability</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script>
+    const featureNames = {{ feature_names|tojson }};
+
+    const inputsDiv = document.getElementById('inputs');
+    featureNames.forEach(name => {
+      const wrap = document.createElement('div');
+      wrap.className = 'field';
+      wrap.innerHTML = `
+        <label>${name}</label>
+        <input type="number" step="any" id="f_${name}" placeholder="${name}" required>
+      `;
+      inputsDiv.appendChild(wrap);
+    });
+
+    document.getElementById('cropForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const values = featureNames.map(n => parseFloat(document.getElementById('f_' + n).value));
+      if (values.some(v => Number.isNaN(v))) {
+        alert("Please fill all fields with numeric values.");
+        return;
+      }
+      const res = await fetch("/predict", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({ input: values })
+      });
+      const out = await res.json();
+      if (!res.ok) {
+        alert(out.error || "Something went wrong.");
+        return;
+      }
+      document.getElementById('top').textContent =
+        `Top Recommendation: ${out.top.crop} (${out.top.prob}%)`;
+      const tbody = document.querySelector('#probs tbody');
+      tbody.innerHTML = "";
+      out.all.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${row.crop}</td><td>${row.prob}%</td>`;
+        tbody.appendChild(tr);
+      });
+      document.getElementById('result').style.display = 'block';
+    });
+  </script>
+</body>
+</html>
