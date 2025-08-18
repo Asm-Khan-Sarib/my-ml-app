@@ -5,7 +5,7 @@ import joblib
 from flask import Flask, request, jsonify, render_template
 
 # Load model bundle at startup
-BUNDLE_PATH = os.path.join(os.path.dirname(__file__), "model", "model.pkl")
+BUNDLE_PATH = os.path.join(os.path.dirname(__file__), "model.pkl")
 
 bundle = joblib.load(BUNDLE_PATH)
 model = bundle["model"]
